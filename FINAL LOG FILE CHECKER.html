@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogIQ Enterprise | AI Incident Intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- CSS VARIABLES & THEME --- */
+        :root {
+            --bg-deep: #030712;
+            --bg-sidebar: #0B1120;
+            --bg-card: rgba(17, 24, 39, 0.7);
+            --bg-card-hover: rgba(31, 41, 55, 0.8);
+            
+            --primary: #06b6d4; /* Neon Cyan */
+            --primary-glow: rgba(6, 182, 212, 0.4);
+            --accent: #8b5cf6; /* Electric Purple */
+            
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            
+            --border-color: rgba(148, 163, 184, 0.1);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.08);
+            
+            --font-display: 'Space Grotesk', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            
+            --sidebar-width: 260px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: var(--font-body);
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            overflow: hidden; /* App-like feel */
+            display: flex;
+            height: 100vh;
+        }
+
+        /* --- BACKGROUND CANVAS --- */
+        #particleCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at 50% 50%, #111827 0%, #030712 100%);
+        }
+
+        /* --- SCROLLBAR --- */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-deep); }
+        ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            height: 100%;
+            position: relative;
+            z-index: 10;
+            transition: var(--transition);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            padding-left: 10px;
+        }
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            color: white;
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+        .logo-text { font-family: var(--font-display); font-weight: 700; font-size: 1.4rem; letter-spacing: -0.02em; }
+        
+        .nav-menu { list-style: none; flex: 1; }
+        .nav-item { margin-bottom: 8px; }
+        
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 500;
+            transition: var(--transition);
+            font-size: 0.95rem;
+        }
+        .nav-link svg { width: 20px; height: 20px; stroke-width: 2; }
+        
+        .nav-link:hover { background: rgba(255,255,255,0.05); color: white; transform: translateX(5px); }
+        .nav-link.active {
+            background: linear-gradient(90deg, rgba(6, 182, 212, 0.1), transparent);
+            color: var(--primary);
+            border-left: 3px solid var(--primary);
+        }
+
+        .user-profile {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--border-color); }
+        .user-info h4 { font-size: 0.9rem; font-weight: 600; }
+        .user-info p { font-size: 0.75rem; color: var(--text-muted); }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            position: relative;
+            padding: 40px 60px;
+        }
+
+        /* --- HEADERS --- */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 40px;
+        }
+        .page-title h1 { font-family: var(--font-display); font-size: 2.5rem; margin-bottom: 5px; background: linear-gradient(to right, #fff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .page-title p { color: var(--text-muted); font-size: 1rem; }
+
+        /* --- CARDS & GRID --- */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: var(--glass-border);
+            border-radius: 20px;
+            padding: 30px;
+            transition: transform 0.1s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            transform-style: preserve-3d;
+        }
+        
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .card:hover { background: var(--bg-card-hover); box-shadow: 0 20px 40px rgba(0,0,0,0.4); transform: translateY(-5px); }
+        .card:hover::before { opacity: 1; }
+
+        /* --- BUTTONS --- */
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: var(--transition);
+            font-family: var(--font-body);
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .btn-primary { background: var(--primary); color: #000; box-shadow: 0 0 20px var(--primary-glow); }
+        .btn-primary:hover { box-shadow: 0 0 30px var(--primary-glow); transform: scale(1.05); }
+        .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); background: rgba(6, 182, 212, 0.05); }
+        .btn-danger { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+        .btn-danger:hover { background: var(--danger); color: white; }
+
+        /* --- GENERATOR SPLIT VIEW --- */
+        .generator-layout {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 30px;
+            height: calc(100vh - 180px);
+        }
+        .form-container { overflow-y: auto; padding-right: 10px; }
+        .preview-container { 
+            background: rgba(0,0,0,0.4); 
+            border: 1px solid var(--border-color); 
+            border-radius: 16px; 
+            padding: 20px;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        /* --- FORMS & INPUTS --- */
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; margin-bottom: 8px; color: var(--text-muted); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+        .form-control {
+            width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color);
+            padding: 14px; border-radius: 8px; color: white; font-family: var(--font-body);
+            transition: var(--transition);
+        }
+        .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.1); }
+        textarea.form-control { height: 120px; resize: none; }
+
+        /* --- HISTORY VIEW --- */
+        .history-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .history-card { border-left: 4px solid var(--primary); display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+        .history-meta { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.8rem; color: var(--text-muted); }
+        .history-sev { font-weight: bold; text-transform: uppercase; }
+
+        /* --- MOBILE RESPONSIVENESS --- */
+        @media (max-width: 768px) {
+            body { flex-direction: column; overflow: auto; }
+            .sidebar { width: 100%; height: auto; flex-direction: row; justify-content: space-between; align-items: center; padding: 15px; border-bottom: 1px solid var(--border-color); border-right: none; }
+            .nav-menu, .user-info, .logo-text { display: none; }
+            .logo-area { margin: 0; }
+            .main-content { padding: 20px; }
+            .generator-layout { grid-template-columns: 1fr; height: auto; }
+            .preview-container { display: none; } /* Hide preview on mobile for simplicity */
+        }
+
+        /* --- UTILS --- */
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; opacity: 0; transform: translateY(10px); }
+        @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
+        .badge-low { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+        .badge-med { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+        .badge-high { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+        .badge-critical { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; }
+
+        /* Chat Styles */
+        .chat-interface { display: flex; flex-direction: column; height: 100%; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .message { max-width: 80%; padding: 12px 18px; border-radius: 12px; font-size: 0.9rem; line-height: 1.5; }
+        .message.ai { align-self: flex-start; background: var(--bg-sidebar); border: 1px solid var(--border-color); border-bottom-left-radius: 2px; }
+        .message.user { align-self: flex-end; background: var(--primary); color: #000; border-bottom-right-radius: 2px; }
+        .chat-input-area { padding: 20px; border-top: 1px solid var(--border-color); display: flex; gap: 10px; }
+        .chat-input { flex: 1; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; color: white; font-family: var(--font-body); }
+    </style>
+</head>
+<body>
+
+    <!-- Background Animation -->
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="logo-area">
+            <div class="logo-icon">L</div>
+            <span class="logo-text">LogIQ Ent.</span>
+        </div>
+
+        <ul class="nav-menu">
+            <li class="nav-item">
+                <a class="nav-link active" onclick="router('dashboard', this)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                    Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" onclick="router('generator', this)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4-9.5-9.5z"></path></svg>
+                    Report Generator
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" onclick="router('history', this)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4-9.5-9.5z"></path><line x1="2" y1="19" x2="7" y2="19"></line><line x1="22" y1="19" x2="22" y2="19"></line><line x1="9" y1="19" x2="22" y2="19"></line></svg>
+                    Report History
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" onclick="router('chat', this)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                    AI Assistant
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" onclick="router('settings', this)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82V9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2h.09a1.65 1.65 0 0 0 .33-1.82l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0-2.83l-.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2-2 2 2 2 0 0 1-2-2h-.09a1.65 1.65 0 0 0-1.51-1z"></path></svg>
+                    Settings
+                </a>
+            </li>
+        </ul>
+
+        <div class="user-profile">
+            <img src="https://picsum.photos/seed/tech/200/200" alt="User" class="avatar">
+            <div class="user-info">
+                <h4>Alex Engineer</h4>
+                <p>Admin Access</p>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        
+        <!-- === DASHBOARD VIEW === -->
+        <section id="view-dashboard" class="view-section fade-in">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Command Center</h1>
+                    <p>Real-time incident overview and system health monitoring.</p>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-outline" onclick="showToast('Refreshed Data')">Refresh</button>
+                    <button class="btn btn-primary" onclick="router('generator', document.querySelectorAll('.nav-link')[1])">+ New Incident</button>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid-container">
+                <div class="card">
+                    <div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 5px;">Active Incidents</div>
+                    <div style="font-size: 2.5rem; font-weight: 700; font-family: var(--font-display);">03</div>
+                    <div style="color: var(--danger); font-size: 0.8rem; margin-top: 5px;">▲ 2 New Critical</div>
+                </div>
+                <div class="card">
+                    <div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 5px;">System Health</div>
+                    <div style="font-size: 2.5rem; font-weight: 700; font-family: var(--font-display); color: var(--success);">98.4%</div>
+                    <div style="color: var(--text-muted); font-size: 0.8rem; margin-top: 5px;">Stable (24h)</div>
+                </div>
+                <div class="card">
+                    <div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 5px;">Total Reports</div>
+                    <div style="font-size: 2.5rem; font-weight: 700; font-family: var(--font-display); color: var(--primary);" id="totalReportsCount">0</div>
+                    <div style="color: var(--text-muted); font-size: 0.8rem; margin-top: 5px;">History Saved</div>
+                </div>
+            </div>
+
+            <!-- Live Terminal & Recent -->
+            <div class="generator-layout">
+                <div class="card form-container" style="margin-bottom: 0; display: flex; flex-direction: column;">
+                    <h3 style="font-family: var(--font-display); margin-bottom: 15px;">Live System Logs</h3>
+                    <div class="terminal-window" id="terminalLogs" style="background: #000; border-radius: 12px; border: 1px solid #333; font-family: 'Courier New', monospace; font-size: 0.85rem; color: #33ff00; padding: 15px; height: 200px; overflow-y: auto; box-shadow: inset 0 0 20px rgba(0,0,0,0.9); margin-bottom: 20px;">
+                        <!-- Logs injected by JS -->
+                    </div>
+                    <div style="margin-top: auto;">
+                        <h3 style="font-family: var(--font-display); margin-bottom: 15px; margin-top: 20px;">Recent Activity</h3>
+                        <div style="display: flex; flex-direction: column; gap: 12px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: rgba(255,255,255,0.03); border-radius: 8px;">
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <div style="width: 8px; height: 8px; background: var(--danger); border-radius: 50%;"></div>
+                                    <span>Database Latency Spike</span>
+                                </div>
+                                <span class="badge badge-high">High</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Chart/Visualization Area -->
+                <div class="card" style="display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                    <h3 style="font-family: var(--font-display); margin-bottom: 20px;">Incident Frequency</h3>
+                    <div style="display: flex; align-items: flex-end; gap: 15px; height: 200px; width: 100%;">
+                        <div style="flex:1; background: var(--bg-sidebar); height: 30%; border-radius: 4px 4px 0 0; position: relative;"><span style="position:absolute; bottom: -25px; left: 0; right: 0; text-align: center; font-size: 0.8rem; color: #666;">Mon</span></div>
+                        <div style="flex:1; background: var(--bg-sidebar); height: 50%; border-radius: 4px 4px 0 0; position: relative;"><span style="position:absolute; bottom: -25px; left: 0; right: 0; text-align: center; font-size: 0.8rem; color: #666;">Tue</span></div>
+                        <div style="flex:1; background: var(--bg-sidebar); height: 40%; border-radius: 4px 4px 0 0; position: relative;"><span style="position:absolute; bottom: -25px; left: 0; right: 0; text-align: center; font-size: 0.8rem; color: #666;">Wed</span></div>
+                        <div style="flex:1; background: var(--primary); height: 80%; border-radius: 4px 4px 0 0; position: relative; box-shadow: 0 0 15px var(--primary-glow);"><span style="position:absolute; bottom: -25px; left: 0; right: 0; text-align: center; font-size: 0.8rem; color: var(--primary);">Thu</span></div>
+                        <div style="flex:1; background: var(--bg-sidebar); height: 20%; border-radius: 4px 4px 0 0; position: relative;"><span style="position:absolute; bottom: -25px; left: 0; right: 0; text-align: center; font-size: 0.8rem; color: #666;">Fri</span></div>
+                    </div>
+                    <p style="margin-top: 40px; color: var(--text-muted); font-size: 0.9rem; text-align: center;">Peak incidents detected on Thu 14:00 EST.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- === GENERATOR VIEW === -->
+        <section id="view-generator" class="view-section fade-in hidden">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>AI Report Generator</h1>
+                    <p>Input raw logs, structured data, or narrative events.</p>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-outline" onclick="fillScenario('logs')">Load Sample Logs</button>
+                    <button class="btn btn-outline" onclick="fillScenario('narrative')">Load Narrative</button>
+                </div>
+            </div>
+
+            <div class="generator-layout">
+                <!-- Form Side -->
+                <div class="form-container">
+                    <div class="card" style="margin-bottom: 20px;">
+                        <h3 style="margin-bottom: 20px; font-family: var(--font-display);">Incident Details</h3>
+                        
+                        <div class="grid-container" style="grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 0;">
+                            <div class="form-group">
+                                <label class="form-label">Category</label>
+                                <select class="form-control" id="genType">
+                                    <option>IT Outage</option>
+                                    <option>Security Breach</option>
+                                    <option>Hospital-IT</option>
+                                    <option>Workplace Safety</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Severity</label>
+                                <select class="form-control" id="genSeverity">
+                                    <option>Low</option>
+                                    <option>Medium</option>
+                                    <option>Critical (P1)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-top: 20px;">
+                            <label class="form-label">Raw Data / Description</label>
+                            <textarea id="generatorInput" class="form-control" placeholder="Paste stack traces, error logs, or describe the event..." style="height: 200px;"></textarea>
+                        </div>
+
+                        <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="generateReport()">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+                            Analyze & Generate
+                        </button>
+                    </div>
+
+                    <!-- Settings Card Mockup -->
+                    <div class="card" style="opacity: 0.7;">
+                        <h4 style="margin-bottom: 10px; font-size: 0.9rem; color: var(--text-muted);">Processing Options</h4>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem;">
+                                <input type="checkbox" checked> Include Timeline
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem;">
+                                <input type="checkbox" checked> Auto-Detect Root Cause
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Result Preview Side -->
+                <div class="preview-container" id="resultContainer">
+                    <!-- Empty State -->
+                    <div id="emptyState">
+                        <div style="font-size: 3rem; margin-bottom: 20px; opacity: 0.2;">📄</div>
+                        <p>Waiting for input...</p>
+                        <p style="font-size: 0.8rem; margin-top: 10px;">Results will appear here instantly.</p>
+                    </div>
+
+                    <!-- Generated Report -->
+                    <div id="generatedReport" class="card" style="width: 100%; text-align: left; display: none; height: 100%; overflow-y: auto;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px;">
+                            <h3 style="font-family: var(--font-display); color: var(--primary);">Analysis Report</h3>
+                            <div style="display: flex; gap: 5px;">
+                                <button class="btn-outline" style="padding: 4px 8px; font-size: 0.7rem;">PDF</button>
+                                <button class="btn-outline" style="padding: 4px 8px; font-size: 0.7rem;">JSON</button>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 15px;">
+                            <span style="font-size: 0.8rem; color: var(--accent); text-transform: uppercase; font-weight: bold;">Summary</span>
+                            <p id="resSummary" style="color: var(--text-muted); margin-top: 5px; font-size: 0.9rem;">...</p>
+                        </div>
+
+                        <div style="margin-bottom: 15px;">
+                            <span style="font-size: 0.8rem; color: var(--warning); text-transform: uppercase; font-weight: bold;">Root Cause</span>
+                            <div id="resRoot" style="background: rgba(245, 158, 11, 0.1); padding: 10px; border-radius: 6px; margin-top: 5px; font-size: 0.9rem; color: white;">...</div>
+                        </div>
+
+                        <div>
+                            <span style="font-size: 0.8rem; color: var(--success); text-transform: uppercase; font-weight: bold;">Recommendation</span>
+                            <p id="resAction" style="color: var(--text-muted); margin-top: 5px; font-size: 0.9rem;">...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- === HISTORY VIEW === -->
+        <section id="view-history" class="view-section fade-in hidden">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Report History</h1>
+                    <p>Archived incident reports stored in local browser memory.</p>
+                </div>
+                <button class="btn btn-danger" onclick="clearHistory()">Clear All History</button>
+            </div>
+
+            <div class="grid-container history-grid" id="historyContainer">
+                <!-- History cards injected here -->
+            </div>
+        </section>
+
+        <!-- === CHAT VIEW === -->
+        <section id="view-chat" class="view-section fade-in hidden">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>LogIQ Assistant</h1>
+                    <p>Ask questions about your infrastructure or past incidents.</p>
+                </div>
+            </div>
+
+            <div class="card chat-interface" style="height: calc(100vh - 200px);">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message ai">
+                        Hello! I am LogIQ AI. I can help you analyze logs, check system status, or draft incident narratives. How can I assist you today?
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chatInput" class="chat-input" placeholder="Ask about the latest server outage..." onkeypress="handleChatKey(event)">
+                    <button class="btn btn-primary" onclick="sendMessage()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2 9 22 2 9 22 2 9"></polygon></svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- === SETTINGS VIEW === -->
+        <section id="view-settings" class="view-section fade-in hidden">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Settings</h1>
+                    <p>Configure your workspace and AI preferences.</p>
+                </div>
+            </div>
+            
+            <div class="card" style="max-width: 600px;">
+                <h3 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Profile</h3>
+                <div class="form-group">
+                    <label class="form-label">Display Name</label>
+                    <input type="text" class="form-control" value="Alex Engineer">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Role</label>
+                    <select class="form-control">
+                        <option>Admin</option>
+                        <option>Viewer</option>
+                        <option>Operator</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin-top: 30px;">
+                    <h3 style="margin-bottom: 10px; font-size: 0.9rem;">API Configuration</h3>
+                    <label class="form-label">API Key</label>
+                    <input type="password" class="form-control" value="sk-xxxxxxxxxxxxxxxx">
+                </div>
+                <button class="btn btn-primary" style="margin-top: 20px;">Save Changes</button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- TOAST -->
+    <div id="toast" style="position: fixed; bottom: 30px; right: 30px; background: var(--bg-sidebar); border: 1px solid var(--primary); padding: 15px 25px; border-radius: 8px; transform: translateY(100px); transition: transform 0.3s; z-index: 100; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+        Action Completed
+    </div>
+
+    <script>
+        /* --- 1. ROUTING SYSTEM --- */
+        function router(viewName, linkElement) {
+            // Hide all views
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('fade-in'));
+            
+            // Show target view
+            const target = document.getElementById('view-' + viewName);
+            target.classList.remove('hidden');
+            // Small timeout to re-trigger animation
+            setTimeout(() => target.classList.add('fade-in'), 10);
+
+            // Update Nav Links
+            if(linkElement) {
+                document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+                linkElement.classList.add('active');
+            }
+
+            // Specific view logic
+            if(viewName === 'dashboard') startTerminal();
+            if(viewName === 'history') loadHistory();
+        }
+
+        /* --- 2. PARTICLE BACKGROUND ANIMATION --- */
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 2;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+            draw() {
+                ctx.fillStyle = 'rgba(6, 182, 212, 0.5)';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 50; i++) particles.push(new Particle());
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+                // Connect lines
+                particles.forEach(p2 => {
+                    const dx = p.x - p2.x;
+                    const dy = p.y - p2.y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < 150) {
+                        ctx.strokeStyle = `rgba(6, 182, 212, ${0.1 - dist/1500})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
+                    }
+                });
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        /* --- 3. LIVE TERMINAL SIMULATOR --- */
+        let terminalInterval;
+        const logs = [
+            "INFO: Heartbeat signal received from US-East-1",
+            "WARN: Latency detected on Shard-04 (240ms)",
+            "INFO: User Auth Service: 10 active connections",
+            "DEBUG: Garbage collection started on Node 3",
+            "INFO: API Gateway: Request processed in 45ms",
+            "CRIT: Unexpected packet drop detected",
+            "INFO: System Health Check: All Green",
+            "DEBUG: Cache clear scheduled for 03:00 AM"
+        ];
+
+        function startTerminal() {
+            if(terminalInterval) clearInterval(terminalInterval);
+            const term = document.getElementById('terminalLogs');
+            if(!term) return;
+            term.innerHTML = '';
+            
+            terminalInterval = setInterval(() => {
+                const line = document.createElement('div');
+                line.className = 'terminal-line';
+                const time = new Date().toLocaleTimeString();
+                const msg = logs[Math.floor(Math.random() * logs.length)];
+                line.innerHTML = `<span style="color: #666;">[${time}]</span> ${msg}`;
+                term.appendChild(line);
+                term.scrollTop = term.scrollHeight;
+            }, 2000);
+        }
+
+        /* --- 4. GENERATOR LOGIC --- */
+        function fillScenario(type) {
+            const input = document.getElementById('generatorInput');
+            if(type === 'logs') {
+                input.value = `ERROR 14:02:11 - Database connection failed.\nStack Trace:\nat System.Data.SqlClient.Open()\nat LogIQ.Service.GetData()\n\nDetails: Server US-East-1 returned HTTP 503. CPU spike 99%.`;
+            } else {
+                input.value = `Employee slipped on wet floor in Warehouse B. Safety equipment was present. Hazard reported by supervisor. No severe injuries confirmed.`;
+            }
+        }
+
+        function generateReport() {
+            const empty = document.getElementById('emptyState');
+            const report = document.getElementById('generatedReport');
+            const input = document.getElementById('generatorInput').value;
+            
+            if(!input) return showToast("Please enter data first.");
+
+            // Show loading
+            showToast("Analyzing Data...");
+            empty.style.display = 'none';
+            report.style.display = 'none';
+
+            // Get values for saving
+            const typeSelect = document.getElementById('genType');
+            const severitySelect = document.getElementById('genSeverity');
+            
+            setTimeout(() => {
+                report.style.display = 'block';
+                
+                // Generate mock analysis text
+                const summary = "Critical service disruption identified. Analysis indicates a database connection pool exhaustion due to a runaway query process.";
+                const root = "Unoptimized query ID #8821 caused 100% thread saturation on Shard-04.";
+                const action = "1. Kill query process ID 4402.\n2. Implement query timeout limits (5s).\n3. Investigate code commit from User: dev_john.";
+                
+                // Update UI
+                document.getElementById('resSummary').innerText = summary;
+                document.getElementById('resRoot').innerText = root;
+                document.getElementById('resAction').innerText = action;
+
+                // --- SAVE TO HISTORY (NEW FEATURE) ---
+                saveToHistory({
+                    type: typeSelect.value,
+                    severity: severitySelect.value,
+                    summary: summary,
+                    date: new Date().toLocaleString()
+                });
+
+            }, 1500);
+        }
+
+        /* --- 5. HISTORY LOGIC (NEW FEATURE) --- */
+        function saveToHistory(data) {
+            let history = JSON.parse(localStorage.getItem('logiq_history')) || [];
+            history.unshift(data); // Add to top
+            localStorage.setItem('logiq_history', JSON.stringify(history));
+            updateDashboardCount();
+            showToast("Report saved to History");
+        }
+
+        function loadHistory() {
+            let history = JSON.parse(localStorage.getItem('logiq_history')) || [];
+            const container = document.getElementById('historyContainer');
+            container.innerHTML = '';
+
+            if(history.length === 0) {
+                container.innerHTML = `
+                <div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 40px;">
+                    <h3>No incidents recorded yet.</h3>
+                    <p>Generate a report to see it appear here.</p>
+                </div>`;
+                return;
+            }
+
+            history.forEach((item, index) => {
+                let badgeClass = 'badge-low';
+                if(item.severity === 'Medium') badgeClass = 'badge-med';
+                if(item.severity === 'Critical (P1)') badgeClass = 'badge-critical';
+
+                const html = `
+                <div class="card history-card">
+                    <div>
+                        <div class="history-meta">
+                            <span style="font-weight: bold; color: white;">${item.type}</span>
+                            <span>${item.date}</span>
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <span class="badge ${badgeClass} history-sev">${item.severity}</span>
+                        </div>
+                        <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5;">${item.summary}</p>
+                    </div>
+                </div>
+                `;
+                container.innerHTML += html;
+            });
+        }
+
+        function clearHistory() {
+            if(confirm("Are you sure you want to delete all reports?")) {
+                localStorage.removeItem('logiq_history');
+                loadHistory();
+                updateDashboardCount();
+                showToast("History Cleared");
+            }
+        }
+
+        function updateDashboardCount() {
+            const history = JSON.parse(localStorage.getItem('logiq_history')) || [];
+            document.getElementById('totalReportsCount').innerText = history.length;
+        }
+
+        /* --- 6. CHAT LOGIC --- */
+        function handleChatKey(e) { if(e.key === 'Enter') sendMessage(); }
+        
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const text = input.value;
+            if(!text) return;
+
+            const container = document.getElementById('chatMessages');
+            
+            // User Message
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message user';
+            userMsg.innerText = text;
+            container.appendChild(userMsg);
+            input.value = '';
+            container.scrollTop = container.scrollHeight;
+
+            // AI Mock Response
+            setTimeout(() => {
+                const aiMsg = document.createElement('div');
+                aiMsg.className = 'message ai';
+                aiMsg.innerHTML = `<span class="typing-effect">I am analyzing your request regarding "${text.substring(0, 20)}..."</span>`;
+                container.appendChild(aiMsg);
+                container.scrollTop = container.scrollHeight;
+
+                setTimeout(() => {
+                    aiMsg.innerHTML = "Based on current logs, I don't see any related alerts in the last 24 hours. However, US-East-1 cluster is operating at 85% capacity. Would you like a detailed report?";
+                    container.scrollTop = container.scrollHeight;
+                }, 2000);
+            }, 500);
+        }
+
+        /* --- 7. TOAST SYSTEM --- */
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.transform = 'translateY(0)';
+            setTimeout(() => t.style.transform = 'translateY(100px)', 3000);
+        }
+
+        // Initialize Dashboard count on load
+        window.addEventListener('DOMContentLoaded', () => {
+            updateDashboardCount();
+            startTerminal();
+        });
+
+        // 3D Tilt Effect for Cards
+        document.querySelectorAll('.card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const xPct = x / rect.width - 0.5;
+                const yPct = y / rect.height - 0.5;
+                card.style.transform = `perspective(1000px) rotateY(${xPct * 5}deg) rotateX(${yPct * -5}deg) translateY(-5px)`;
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0) translateY(0)';
+            });
+        });
+
+    </script>
+</body>
+</html>
